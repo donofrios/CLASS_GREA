@@ -1,2 +1,24 @@
 lcdm_chains/
 .github/
+
+# July (pre-fix) copies of the GREA files
+*.july
+# CLASS validation dumps
+class_public-3.3.4/plots/
+.DS_Store
+# build products
+class_public-3.3.4/build/
+class_public-3.3.4/libclass.a
+class_public-3.3.4/class
+*.so
+*.o
+*.egg-info/
+__pycache__/
+*.pyc
+# caches, generated figures, executed notebooks
+*.pkl
+**/figs/paper_*/
+*.executed.ipynb
+# virtual environments
+.venv/
+.venv.old/

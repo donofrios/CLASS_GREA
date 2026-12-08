@@ -1119,6 +1119,60 @@ int background_free_input(
   return _SUCCESS_;
 }
 
+/**
+ * Integrate the GREA conformal time tau = H0_fid * eta of Eq. (5) on a
+ * grid in log(a), for fiducial densities s * Omega_m0 and s * Omega_r0.
+ *
+ * @param Omega_m0   Input: physical matter density parameter today
+ * @param Omega_r0   Input: physical radiation density parameter today
+ * @param W          Input: (-k)^{3/2} V_c of Eq. (6)
+ * @param s          Input: ratio of fiducial to physical density parameters
+ * @param loga_table Input: grid in log(a)
+ * @param dloga      Input: grid step
+ * @param N          Input: grid size
+ * @param a_ini      Input: first scale factor of the grid
+ * @param tau_table  Output: tau on the grid
+ * @return E(1)^2 = [H(z=0)/H0_fid]^2
+ */
+
+double background_grea_tau_table(
+    double Omega_m0,
+    double Omega_r0,
+    double W,
+    double s,
+    double *loga_table,
+    double dloga,
+    int N,
+    double a_ini,
+    double *tau_table)
+{
+
+  int i;
+  double Om = s * Omega_m0;
+  double Or = s * Omega_r0;
+  double OmegaGB = (4. * _PI_ / 3.) / W;
+  double a0, a1, a2, k1, k2, k3, k4, t;
+
+  tau_table[0] = a_ini / sqrt(Or);
+  for (i = 1; i < N; ++i)
+  {
+    a0 = exp(loga_table[i - 1]);
+    a1 = exp(loga_table[i - 1] + 0.5 * dloga);
+    a2 = exp(loga_table[i]);
+    t = tau_table[i - 1];
+    k1 = 1. / (a0 * sqrt(Om / pow(a0, 3) + Or / pow(a0, 4) + OmegaGB * sinh(2. * t) / (a0 * a0)));
+    t = tau_table[i - 1] + 0.5 * dloga * k1;
+    k2 = 1. / (a1 * sqrt(Om / pow(a1, 3) + Or / pow(a1, 4) + OmegaGB * sinh(2. * t) / (a1 * a1)));
+    t = tau_table[i - 1] + 0.5 * dloga * k2;
+    k3 = 1. / (a1 * sqrt(Om / pow(a1, 3) + Or / pow(a1, 4) + OmegaGB * sinh(2. * t) / (a1 * a1)));
+    t = tau_table[i - 1] + dloga * k3;
+    k4 = 1. / (a2 * sqrt(Om / pow(a2, 3) + Or / pow(a2, 4) + OmegaGB * sinh(2. * t) / (a2 * a2)));
+    tau_table[i] = tau_table[i - 1] + (dloga / 6.) * (k1 + 2. * k2 + 2. * k3 + k4);
+  }
+
+  return Om + Or + OmegaGB * sinh(2. * tau_table[N - 1]);
+}
+
 int background_grea_precompute(
     struct precision *ppr,
     struct background *pba)
@@ -1127,6 +1181,7 @@ int background_grea_precompute(
   int i;
   double a_ini, loga_ini, dloga, a, tau, E, fG, W, Omega_r0, Omega_m0;
   double g, alpha, integral;
+  double grea_s = 1.;
   double *tau_table = NULL;
   double *E_table = NULL;
   double *w_table = NULL;
@@ -1167,62 +1222,111 @@ int background_grea_precompute(
   g = pba->sqrt_k_eta0;
   W = _PI_ * (sinh(2. * g) - 2. * g);
 
-  tau = a_ini / sqrt(Omega_r0);
   for (i = 0; i < N; ++i)
   {
     loga_table[i] = loga_ini + i * dloga;
-    if (i == 0)
+  }
+
+  /* Eq. (5) is written in terms of tau = H0_fid * eta, where H0_fid is a
+     fiducial normalisation, and of the densities in units of H0_fid^2.
+     The physical present-day rate is H(z=0) = E(1) * H0_fid. The H0 given
+     in input is the physical one, so the fiducial densities are
+     Omega_fid = s * Omega_phys with s = E(1)^2, and s is found by solving
+     E(1)^2(s) = s. The function E(1)^2(s) - s decreases monotonically,
+     so the root is unique. */
+  {
+    double s_lo, s_hi, f_lo, f_hi, s_new, f_new;
+    int iter;
+    int found = 0;
+
+    s_lo = 1.;
+    f_lo = background_grea_tau_table(Omega_m0, Omega_r0, W, s_lo, loga_table, dloga, N, a_ini, tau_table) - s_lo;
+    if (f_lo > 0.)
     {
-      tau_table[i] = tau;
+      /* root above s_lo */
+      for (iter = 0; iter < 60; iter++)
+      {
+        s_hi = 2. * s_lo;
+        f_hi = background_grea_tau_table(Omega_m0, Omega_r0, W, s_hi, loga_table, dloga, N, a_ini, tau_table) - s_hi;
+        if (f_hi <= 0.)
+        {
+          found = 1;
+          break;
+        }
+        s_lo = s_hi;
+        f_lo = f_hi;
+      }
     }
     else
     {
-      double loga_half = loga_table[i - 1] + 0.5 * dloga;
-      double a0 = exp(loga_table[i - 1]);
-      double a1 = exp(loga_half);
-      double a2 = exp(loga_table[i]);
-      double k1, k2, k3, k4;
-      double tau1, tau2, tau3;
-      double f1, f2, f3, f4;
-      double OmegaGB;
-      double x;
-
-      OmegaGB = (4. * _PI_ / 3.) / W;
-      x = 2. * tau_table[i - 1];
-      k1 = 1. / (a0 * sqrt(Omega_m0 / pow(a0, 3) + Omega_r0 / pow(a0, 4) + OmegaGB * sinh(x) / (a0 * a0)));
-      tau1 = tau_table[i - 1] + 0.5 * dloga * k1;
-      x = 2. * tau1;
-      k2 = 1. / (a1 * sqrt(Omega_m0 / pow(a1, 3) + Omega_r0 / pow(a1, 4) + OmegaGB * sinh(x) / (a1 * a1)));
-      tau2 = tau_table[i - 1] + 0.5 * dloga * k2;
-      x = 2. * tau2;
-      k3 = 1. / (a1 * sqrt(Omega_m0 / pow(a1, 3) + Omega_r0 / pow(a1, 4) + OmegaGB * sinh(x) / (a1 * a1)));
-      tau3 = tau_table[i - 1] + dloga * k3;
-      x = 2. * tau3;
-      k4 = 1. / (a2 * sqrt(Omega_m0 / pow(a2, 3) + Omega_r0 / pow(a2, 4) + OmegaGB * sinh(x) / (a2 * a2)));
-      tau_table[i] = tau_table[i - 1] + (dloga / 6.) * (k1 + 2. * k2 + 2. * k3 + k4);
+      /* root below s_lo */
+      s_hi = s_lo;
+      f_hi = f_lo;
+      for (iter = 0; iter < 60; iter++)
+      {
+        s_lo = 0.5 * s_hi;
+        f_lo = background_grea_tau_table(Omega_m0, Omega_r0, W, s_lo, loga_table, dloga, N, a_ini, tau_table) - s_lo;
+        if (f_lo > 0.)
+        {
+          found = 1;
+          break;
+        }
+        s_hi = s_lo;
+        f_hi = f_lo;
+      }
     }
+    class_test(found == 0,
+               pba->error_message,
+               "GREA: could not bracket the fiducial normalisation E(1)^2 for sqrt_k_eta0 = %e", g);
+
+    s_new = s_lo;
+    for (iter = 0; iter < 200; iter++)
+    {
+      /* secant step, falling back on bisection when it leaves the bracket */
+      s_new = s_lo - f_lo * (s_hi - s_lo) / (f_hi - f_lo);
+      if ((iter % 3 == 2) || !(s_new > s_lo && s_new < s_hi))
+        s_new = 0.5 * (s_lo + s_hi);
+      f_new = background_grea_tau_table(Omega_m0, Omega_r0, W, s_new, loga_table, dloga, N, a_ini, tau_table) - s_new;
+      if (f_new > 0.)
+      {
+        s_lo = s_new;
+        f_lo = f_new;
+      }
+      else
+      {
+        s_hi = s_new;
+        f_hi = f_new;
+      }
+      if ((fabs(f_new) < 1.e-12 * s_new) || ((s_hi - s_lo) < 1.e-13 * s_new))
+        break;
+    }
+    class_test(iter == 200,
+               pba->error_message,
+               "GREA: the fiducial normalisation E(1)^2 did not converge for sqrt_k_eta0 = %e", g);
+
+    /* final tables at the converged normalisation */
+    grea_s = background_grea_tau_table(Omega_m0, Omega_r0, W, s_new, loga_table, dloga, N, a_ini, tau_table);
   }
 
+  /* fiducial E(1) = H(z=0)/H0_fid */
+  pba->grea_E1 = sqrt(grea_s);
+
+  /* E_table stores the physical E(a) = H(a)/H(z=0) */
   for (i = 0; i < N; ++i)
   {
     a = exp(loga_table[i]);
     tau = tau_table[i];
     fG = (4. * _PI_ / 3.) * sinh(2. * tau) / (W * a * a);
-    E = sqrt(Omega_m0 / pow(a, 3) + Omega_r0 / pow(a, 4) + fG);
-    E_table[i] = E;
+    E = sqrt(grea_s * (Omega_m0 / pow(a, 3) + Omega_r0 / pow(a, 4)) + fG);
+    E_table[i] = E / pba->grea_E1;
   }
 
-  pba->grea_E1 = E_table[N - 1];
-  for (i = 0; i < N; ++i)
-  {
-    E_table[i] /= pba->grea_E1;
-  }
-
+  /* Eq. (10), which involves the fiducial E(a) = H(a)/H0_fid */
   for (i = 0; i < N; ++i)
   {
     a = exp(loga_table[i]);
     tau = tau_table[i];
-    E = E_table[i] * pba->grea_E1;   /* physical E: undo normalization for w formula */
+    E = E_table[i] * pba->grea_E1;
     w_table[i] = -(1. / 3.) * (2. * a / (a * a * E) / tanh(2. * tau) + 1.);
   }
 
@@ -1274,11 +1378,15 @@ int background_grea_precompute(
   pba->grea_integral_fld_table = integral_table;
   pba->grea_last_index = 0;
 
+  /* Eq. (8): alpha = sqrt(-k) eta_0 / (H(z=0) eta_0), with H(z=0) eta_0 = E(1) tau(1) */
   pba->grea_alpha = pba->sqrt_k_eta0 / (pba->grea_E1 * tau_table[N - 1]);
+  /* fiducial normalisation H0_fid = H(z=0)/E(1); pba->H0 is the physical rate */
+  pba->H0_grea = pba->H0 / pba->grea_E1;
   pba->h = pba->H0 * _c_ / 1.e5;
 
-  /* Set the GREA fluid density so that the budget closes and standard
-     matter/radiation densities remain fixed. */
+  /* With the normalisation above, the density of Eq. (5) today is
+     fG(1)/E(1)^2 = 1 - Omega_m - Omega_r, so closing the budget and
+     evolving rho_fld with w(a) reproduces Eq. (5) at all times. */
   pba->Omega0_fld = 1. - Omega_m0 - Omega_r0;
 
   pba->Omega0_lambda = 0.;
@@ -3323,7 +3431,7 @@ int background_output_budget(
     if (pba->fluid_equation_of_state == GREA)
     {
       printf(" GREA diagnostics: sqrt_k_eta0 = %-15g, E(1) = %-15g, alpha = %-15g\n", pba->sqrt_k_eta0, pba->grea_E1, pba->grea_alpha);
-      printf("                 H0_input = %-15g (Mpc^-1), H0_physical = %-15g (Mpc^-1), h = %-15g\n", pba->H0_grea, pba->H0, pba->h);
+      printf("                 H0_fiducial = %-15g (Mpc^-1), H0_physical = %-15g (Mpc^-1), h = %-15g\n", pba->H0_grea, pba->H0, pba->h);
     }
     printf(" -------------------------------------------------------------------- \n");
   }

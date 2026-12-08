@@ -437,6 +437,17 @@ extern "C"
         double *dw_over_da_fld,
         double *integral_fld);
 
+    double background_grea_tau_table(
+        double Omega_m0,
+        double Omega_r0,
+        double W,
+        double s,
+        double *loga_table,
+        double dloga,
+        int N,
+        double a_ini,
+        double *tau_table);
+
     int background_grea_precompute(
         struct precision *ppr,
         struct background *pba);

@@ -3558,6 +3558,10 @@ cdef class Class:
                 value = self.ba.Omega0_lambda
             elif name == 'Omega0_fld':
                 value = self.ba.Omega0_fld
+            elif name == 'alpha_grea':
+                value = self.ba.grea_alpha
+            elif name == 'E1_grea':
+                value = self.ba.grea_E1
             elif name == 'age':
                 value = self.ba.age
             elif name == 'conformal_age':

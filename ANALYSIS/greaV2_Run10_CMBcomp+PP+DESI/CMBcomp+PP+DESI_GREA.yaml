@@ -1,0 +1,131 @@
+theory:
+  classy:
+    extra_args:
+      N_ncdm: 1
+      N_ur: 2.046
+      sBBN file: external/bbn/sBBN_2017.dat
+      fluid_equation_of_state: GREA
+      cs2_fld: 1.0
+      use_ppf: 'yes'
+likelihood:
+  bao.desi_dr2: null
+  sn.pantheonplus: null
+  cmb_compressed:
+    external: 'lambda _self: -0.5 * (lambda d: d @ np.array([[6.729308197e+06, -4.305515751e+06,
+      1.179026768e+06], [-4.305515751e+06, 1.136889537e+08, 1.896134833e+06], [1.179026768e+06,
+      1.896134833e+06, 1.398521013e+06]]) @ d)(np.array([_self.provider.get_param(''theta_star_100'')
+      - 1.043972376497, _self.provider.get_param(''omega_b'') - 0.022399559248, _self.provider.get_param(''omega_b'')
+      + _self.provider.get_param(''omega_cdm'') - 0.142774491338]))'
+    requires:
+      theta_star_100: null
+params:
+  n_s: 0.97
+  H0:
+    prior:
+      min: 40
+      max: 100
+    ref:
+      dist: norm
+      loc: 67
+      scale: 2
+    proposal: 2
+    latex: H_0
+  tau_reio: 0.051
+  omega_b:
+    prior:
+      min: 0.005
+      max: 0.1
+    ref:
+      dist: norm
+      loc: 0.0224
+      scale: 0.0001
+    proposal: 0.0001
+    latex: \Omega_\mathrm{b} h^2
+  omega_cdm:
+    prior:
+      min: 0.001
+      max: 0.99
+    ref:
+      dist: norm
+      loc: 0.12
+      scale: 0.001
+    proposal: 0.0005
+    latex: \Omega_\mathrm{c} h^2
+  Omega_m:
+    latex: \Omega_\mathrm{m}
+    derived: true
+  omegamh2:
+    derived: 'lambda Omega_m, H0: Omega_m*(H0/100)**2'
+    latex: \Omega_\mathrm{m} h^2
+  m_ncdm:
+    value: 0.06
+  A_s: 2.1e-09
+  YHe:
+    latex: Y_\mathrm{P}
+    derived: true
+  z_reio:
+    latex: z_\mathrm{re}
+    derived: true
+  A:
+    derived: 'lambda A_s: 1e9*A_s'
+    latex: 10^9 A_\mathrm{s}
+  clamp:
+    derived: 'lambda A_s, tau_reio: 1e9*A_s*np.exp(-2*tau_reio)'
+    latex: 10^9 A_\mathrm{s} e^{-2\tau}
+  age:
+    latex: '{\rm{Age}}/\mathrm{Gyr}'
+    derived: true
+  rs_drag:
+    latex: r_\mathrm{drag}
+    derived: true
+  theta_star_100:
+    latex: 100\theta_\star
+    derived: true
+  z_star:
+    latex: z_\star
+    derived: true
+  rs_star:
+    latex: r_\star
+    derived: true
+  da_star:
+    latex: D_A(z_\star)
+    derived: true
+  z_d:
+    latex: z_\mathrm{d}
+    derived: true
+  z_eq:
+    latex: z_\mathrm{eq}
+    derived: true
+  k_eq:
+    latex: k_\mathrm{eq}
+    derived: true
+  omegamh3:
+    derived: 'lambda Omega_m, H0: Omega_m*(H0/100)**3'
+    latex: \Omega_\mathrm{m} h^3
+  rs_d_h:
+    latex: r_\mathrm{drag} h
+    derived: true
+  sqrt_k_eta0:
+    prior:
+      min: 2.5
+      max: 4.5
+    ref:
+      dist: norm
+      loc: 3.48
+      scale: 0.1
+    proposal: 0.05
+    latex: \sqrt{k}\,\eta_0
+  alpha_grea:
+    latex: \alpha
+    derived: true
+  E1_grea:
+    latex: E_\mathrm{fid}(z=0)
+    derived: true
+sampler:
+  mcmc:
+    drag: false
+    oversample_power: 0.4
+    proposal_scale: 1.9
+    Rminus1_stop: 0.02
+    Rminus1_cl_stop: 0.2
+output: chains/chains

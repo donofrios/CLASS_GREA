@@ -92,6 +92,9 @@ cdef extern from "class.h":
         double Omega0_ncdm_tot
         double Omega0_lambda
         double Omega0_fld
+        double sqrt_k_eta0
+        double grea_alpha
+        double grea_E1
         double w0_fld
         double wa_fld
         double cs2_fld
