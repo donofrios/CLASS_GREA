@@ -1,55 +1,94 @@
-# Handoff: GREA CLASS sync and paper notebook (8 Dec 2026)
+# Handoff: GREA CLASS sync and paper notebook (updated 8 Dec 2026)
 
 Context for the referee revision of arXiv:2607.25841 (PRD DU15159). Read this before touching the repo.
 
-## State right now
+## Repository
 
-1. `class_public-3.3.4/` source now matches the corrected Stanage version (checksum of all
-   `source/*.c include/*.h python/*.pyx python/*.pxd python/*.py Makefile setup.py` identical to
-   `~/Downloads/Copy of class_public-3.3.4`). Files replaced: `source/background.c`,
-   `include/background.h`, `python/classy.pyx`, `python/cclassy.pxd`, `python/classy.cpp`.
-   The July versions are kept beside them as `*.july`.
-2. What the Stanage fix does (`background_grea_precompute`): input H0 is the physical rate;
-   fiducial densities are s*Omega_phys with s = E(1)^2 solved self-consistently (secant/bisection);
-   `pba->H0_grea = H0/E(1)` is the fiducial H0; `alpha = g/(E(1) tau(1))`. classy exposes
-   `alpha_grea` and `E1_grea` via `get_current_derived_parameters`.
-3. Verified on a Linux build of the synced source: H(z=0) = input H0 exactly; r_s(rec) equals LCDM
-   to 1e-7; `alpha_grea` agrees with g/(H0 eta0/c) to 1e-3 with one massive neutrino and to 4e-9
-   with N_ncdm=0 (the GREA ODE treats ncdm as pure matter). With the July code the two differed ~10%.
-4. NOT done: nothing has been recompiled on this Mac. `python/classy.cpython-313-darwin.so`
-   (17 Jun) and `_classy.cpython-313-darwin.so` (18 Jun) are from the July code.
-   The `.venv` editable install of classy points to the OLD path
-   `/Users/simonedonofrio/Desktop/CLASS_GREA/class_public-3.3.4`.
-5. The v1 chains (ANALYSIS/grea_Run*, lcdm_*) were produced with the July code (verified: local July
-   source reproduces their derived params to 1e-8). They are kept for the v1 comparison only.
+- GitHub: **https://github.com/donofrios/CLASS_GREA** (local remote `origin`). The old URLs
+  github.com/zmonneee/CLASS and github.com/zmonneee/CLASS_GREA redirect there; cite the new one in v2.
+- Tag `v1-arxiv` = commit 6cb919d (code and chains of arXiv v1, July code).
+- `main` = v2: corrected CLASS, V2 chains, paper notebook.
 
-## Tasks
+## State
 
-1. Rebuild CLASS on the Mac in `class_public-3.3.4` with the `.venv` active:
-   `make clean && make -j libclass.a && pip install -e .`
-   Then check `python -c "import classy; print(classy.__file__)"` points inside this folder, and that
-   CLASS with `background_verbose: 2` prints a nonzero `H0_fiducial`.
-   Run `scripts/validate_grea.py` and report the gates.
-2. Update `ANALYSIS/grea_paper_figures.ipynb` (single notebook for all paper figures and tables) to the
-   new code:
-   - `grea_alpha_internal` mirrors the JULY ODE. Rewrite it to include the self-consistent
-     s = E(1)^2 (vectorised over samples; compare against `alpha_grea` from classy, target < 1e-6).
-   - Section 1 asserts mirror == CLASS alpha at g=3.6, h=0.70; the reference value changes with the
-     fix, so recompute it from classy instead of hard-coding 1.07938.
-   - Default `ALPHA_MODE` for run2 should be "internal" (= CLASS alpha). "legacy" (K = 3.231) only
-     reproduces the v1 table from the v1 chains.
-   - Figs 1-5 and Fig 12 change with the fix; the c_s^2 cache (`grea_var_cs_cache.pkl`) will be
-     invalidated automatically when the best fit changes.
-   - Keep the configuration cell as the only place that names chains (RUNS, LN_B, DCHI2_EXTERNAL).
-3. Run the notebook top to bottom with the v1 chains and confirm it completes (Table II comparison
-   printout at the end of Section 4). Known v1 discrepancies, not bugs in the notebook:
-   chi2_min row prints 2*min(minuslogpost) (set CHI2_ROW="chi2" for true chi2);
-   CMB-SPA+DD+DESI Delta chi2 recomputes to -6.280 vs -6.198 printed; CMB-SPA R-1 = 0.022.
-4. Git: remote `origin` is github.com/zmonneee/CLASS; the paper cites github.com/zmonneee/CLASS_GREA
-   (both currently identical at commit 6cb919d, 24 Jul). Do not commit `*.july` files, `.DS_Store`,
-   build products or chains without asking. Ask Simone before pushing and which repo(s) to update.
+1. `class_public-3.3.4/` matches the corrected Stanage version. Changed files: `source/background.c`,
+   `include/background.h`, `python/classy.pyx`, `python/cclassy.pxd`, `python/classy.cpp`
+   (local July copies `*.july`, git-ignored).
+2. The fix (`background_grea_precompute`): input H0 is the physical rate; fiducial densities are
+   s*Omega_phys with s = E(1)^2 solved self-consistently (secant/bisection); `H0_grea = H0/E(1)` is
+   the fiducial H0; `alpha = g/(E(1) tau(1))`. classy exposes `alpha_grea` and `E1_grea` via
+   `get_current_derived_parameters`.
+3. Mac rebuild: **done**. `.venv` recreated (same 69 packages, editable classy from this folder);
+   Jupyter kernel `class-grea-venv` points to `CLASS_GREA/.venv/bin/python`. Checks on the Mac:
+   `scripts/validate_grea.py` 18/18 gates pass; H(z=0) = 70.0000004 for input 70; `H0_fiducial`
+   printed nonzero; alpha_grea vs g/(H0 eta0/c): 1.0e-3 with one massive nu, 1.3e-9 with N_ncdm=0.
+   classy's default base_path resolves one level too high: always pass `base_path` (the notebook does).
+4. v1 chains (`ANALYSIS/grea_Run*`, `lcdm_*`) were produced with the July code; kept for the v1
+   comparison only.
+5. Run2: **done**. `ANALYSIS/grea_paper_figures.ipynb` (one notebook for all figures and tables) runs
+   top to bottom on the V2 chains in ~4 min with the c_s^2 cache, ~37 min without. Outputs go to
+   `ANALYSIS/figs/paper_run2/` (git-ignored). The configuration cell is the only place that names
+   chains. Defaults: `ALPHA_MODE="chain"` (chains' alpha_grea; agrees with the Python mirror to
+   8e-8, the 8-digit chain rounding), `CHI2_ROW="chi2"` (likelihood chi2), `MINIMIZER_POLICY="paired"`.
+   - V2 chains: `ANALYSIS/greaV2_Run1..Run11`; LCDM: `LCDM_Run1_PP+DESI+BBN`, `LCDM_Run4_PPS+DESI+BBN`
+     (CAMB, 3 degenerate massive nu, PArthENoPE BBN: Delta chi2 footnote a), `LCDM_Run10_CMBcomp+PP+DESI`,
+     and the CLASS LCDM chains `lcdm_CMB-SPA`, `lcdm_CMB-SPA+PP+DESI`, `lcdm_CMB-SPA+PPS+DESI`,
+     `lcdm_CMB-SPA+DESDovekie+DESI`.
+   - CMB-SPA+DESI, CMB-SPA+PP, CMB-SPA+DD have no LCDM chain: chi2_LCDM is backed out from v1
+     (chi2_min of the v1 GREA chain minus the v1 Delta chi2; footnote b).
+   - Delta chi2 (chain minima): PP+DESI+BBN -4.727, PPS+DESI+BBN -1.148, CMB-SPA -2.111,
+     CMB-SPA+DESI +0.722, CMB-SPA+PP +0.385, CMB-SPA+PP+DESI +1.199, CMB-SPA+PPS+DESI -2.330,
+     CMB-SPA+DD -1.075, CMB-SPA+DD+DESI -1.254, CMBcomp+PP+DESI (Table III) -0.421.
+   - Fig 12: max |dC_ell/C_ell| TT(ell<=30) 1.521%, phiphi 0.179%, BB 0.019% (Appendix B "below 1.6%" holds).
+   - ln B: "---" until `ANALYSIS/evidences_run2.json` exists (below).
+
+## What Dong Ha must deliver
+
+### 1. Minimizer, GREA and LCDM of each column
+
+- For every column that has (or will have) an LCDM chain, run Cobaya's minimizer for **both** GREA and
+  LCDM, with the run's own `chains.updated.yaml` settings, **starting from the chain best fit** (the
+  sample with the lowest `minuslogpost`). Roots: the `grea` and `lcdm` entries of `RUNS` / `EXTRA_RUNS`
+  in the notebook's configuration cell.
+- Acceptance: the likelihood chi2 of the result (the `chi2` column of `<root>.minimum.txt`) must be
+  **below the chain minimum** of the `chi2` column; the notebook's Section 3 prints both. A posterior
+  minimizer can fail this because of the Gaussian priors (tau, Tcal, BBN): the existing v1 LCDM
+  minimum for CMB-SPA+PP+DESI has chi2 = 2027.76 against a chain minimum of 2023.87. Minimizing the
+  likelihood only (Cobaya minimizer option `ignore_prior: True`) targets the quantity Delta chi2 uses.
+  The old `.minimum` files in `lcdm_CMB-SPA+PP+DESI` and `lcdm_CMB-SPA+DESDovekie+DESI` fail this
+  test and must be replaced.
+- The `chi-sq` header line of `<root>.minimum` is 2*minuslogpost (priors included): the notebook does
+  not use it.
+- Commit the outputs **inside the run folders**, next to the chains: `<root>.minimum.txt` (required),
+  `<root>.minimum`, `<root>.minimize.input.yaml`, `<root>.minimize.updated.yaml`. For example
+  `ANALYSIS/greaV2_Run3_CMB-SPA+PP+DESI/chains/chains.minimum.txt`.
+- With `MINIMIZER_POLICY="paired"` the notebook uses minimizer values for a column only when GREA and
+  LCDM both have one, and prints the source (minimizer / chain min) per run.
+
+### 2. Evidences: `ANALYSIS/evidences_run2.json`
+
+```json
+{
+  "PP+DESI+BBN":     [0.47, 0.02, 0.02],
+  "CMB-SPA":         [1.01, 0.36, 0.51]
+}
+```
+
+- Keys: the run keys of `RUNS` / `EXTRA_RUNS` exactly (PP+DESI+BBN, PPS+DESI+BBN, CMB-SPA,
+  CMB-SPA+DESI, CMB-SPA+PP, CMB-SPA+PP+DESI, CMB-SPA+PPS+DESI, CMB-SPA+DD, CMB-SPA+DD+DESI,
+  CMBcomp+PP+DESI). Unknown keys stop the notebook.
+- Values: `[lnB, err_up, err_dn]`, lnB = ln Z_GREA - ln Z_LCDM, errors as positive numbers. Equal
+  errors print as `lnB \pm err`; missing runs print "---".
+
+## Open items
+
+- Columns without an LCDM chain (CMB-SPA+DESI, CMB-SPA+PP, CMB-SPA+DD) keep the v1-derived LCDM chi2
+  until LCDM chains (or minimizations) exist for them; add them to `RUNS` when they do.
+- `.venv.old` (the pre-rebuild environment) can be deleted once the new `.venv` is trusted.
 
 ## Conventions
 
 - Diagnose with a number before editing; report numbers, not impressions.
 - Do not modify chains or delete files without asking.
+- Do not commit `*.july`, `.DS_Store`, build products, caches, `figs/paper_*`, executed notebooks
+  (all git-ignored). Ask Simone before pushing.
