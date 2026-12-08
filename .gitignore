@@ -22,3 +22,7 @@ __pycache__/
 # virtual environments
 .venv/
 .venv.old/
+
+# local notes, not for the public repo
+HANDOFF.md
+CCG_Resume/
