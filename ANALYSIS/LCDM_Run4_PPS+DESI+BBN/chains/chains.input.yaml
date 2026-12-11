@@ -1,27 +1,17 @@
 theory:
-  camb:
+  classy:
     extra_args:
-      AccuracyBoost: 1
-      bbn_predictor: PArthENoPE_880.2_standard.dat
-      halofit_version: mead2020
-      lAccuracyBoost: 1
-      lSampleBoost: 1
-      lens_margin: 1250
-      lens_potential_accuracy: 4
-      lmax: 6000
-      mnu: 0.06
-      nnu: 3.044
-      num_massive_neutrinos: 3
-      neutrino_hierarchy: degenerate
-      dark_energy_model: ppf
-      theta_H0_range:
-      - 20
-      - 100
+      nonlinear_min_k_max: 25
+      N_ncdm: 1
+      N_ur: 2.046
+      sBBN file: external/bbn/sBBN_2017.dat
+      non linear: hmcode
+      hmcode_version: 2020
 likelihood:
   bao.desi_dr2: null
   sn.pantheonplusshoes: null
 prior:
-  BBN: 'lambda ombh2: -0.5 * (ombh2 - 0.02218)**2 / 0.00055**2'
+  BBN: 'lambda omega_b: -0.5 * (omega_b - 0.02218)**2 / 0.00055**2'
 params:
   logA:
     prior:
@@ -34,7 +24,7 @@ params:
     proposal: 0.001
     latex: \log(10^{10} A_\mathrm{s})
     drop: true
-  ns:
+  n_s:
     prior:
       min: 0.8
       max: 1.2
@@ -54,8 +44,8 @@ params:
       scale: 2
     proposal: 2
     latex: H_0
-  tau: 0.06
-  ombh2:
+  tau_reio: 0.06
+  omega_b:
     prior:
       min: 0.005
       max: 0.1
@@ -65,7 +55,7 @@ params:
       scale: 0.0001
     proposal: 0.0001
     latex: \Omega_\mathrm{b} h^2
-  omch2:
+  omega_cdm:
     prior:
       min: 0.001
       max: 0.99
@@ -75,23 +65,22 @@ params:
       scale: 0.001
     proposal: 0.0005
     latex: \Omega_\mathrm{c} h^2
-  omegam:
+  Omega_m:
     latex: \Omega_\mathrm{m}
     derived: true
   omegamh2:
-    derived: 'lambda omegam, H0: omegam*(H0/100)**2'
+    derived: 'lambda Omega_m, H0: Omega_m*(H0/100)**2'
     latex: \Omega_\mathrm{m} h^2
-  omegal:
-    latex: \Omega_\Lambda
-    derived: true
-  As:
+  m_ncdm:
+    value: 0.06
+  A_s:
     value: 'lambda logA: 1e-10*np.exp(logA)'
     derived: true
     latex: A_\mathrm{s}
   YHe:
     latex: Y_\mathrm{P}
     derived: true
-  zrei:
+  z_reio:
     latex: z_\mathrm{re}
     derived: true
   sigma8:
@@ -101,71 +90,55 @@ params:
     derived: 'lambda sigma8, H0: sigma8*(H0*1e-2)**(-0.5)'
     latex: \sigma_8/h^{0.5}
   s8omegamp5:
-    derived: 'lambda sigma8, omegam: sigma8*omegam**0.5'
+    derived: 'lambda sigma8, Omega_m: sigma8*Omega_m**0.5'
     latex: \sigma_8 \Omega_\mathrm{m}^{0.5}
   s8omegamp25:
-    derived: 'lambda sigma8, omegam: sigma8*omegam**0.25'
+    derived: 'lambda sigma8, Omega_m: sigma8*Omega_m**0.25'
     latex: \sigma_8 \Omega_\mathrm{m}^{0.25}
   A:
-    derived: 'lambda As: 1e9*As'
+    derived: 'lambda A_s: 1e9*A_s'
     latex: 10^9 A_\mathrm{s}
   clamp:
-    derived: 'lambda As, tau: 1e9*As*np.exp(-2*tau)'
+    derived: 'lambda A_s, tau_reio: 1e9*A_s*np.exp(-2*tau_reio)'
     latex: 10^9 A_\mathrm{s} e^{-2\tau}
   age:
     latex: '{\rm{Age}}/\mathrm{Gyr}'
     derived: true
-  rdrag:
+  rs_drag:
     latex: r_\mathrm{drag}
     derived: true
-  thetastar:
+  theta_star_100:
     latex: 100\theta_\star
     derived: true
-  zstar:
+  z_star:
     latex: z_\star
     derived: true
-  rstar:
+  rs_star:
     latex: r_\star
     derived: true
-  DAstar:
+  da_star:
     latex: D_A(z_\star)
     derived: true
-  zdrag:
+  z_d:
     latex: z_\mathrm{d}
     derived: true
-  zeq:
+  z_eq:
     latex: z_\mathrm{eq}
     derived: true
-  keq:
+  k_eq:
     latex: k_\mathrm{eq}
     derived: true
   S8:
-    derived: ' lambda sigma8, omegam: sigma8*(omegam/0.3)**0.5'
+    derived: ' lambda sigma8, Omega_m: sigma8*(Omega_m/0.3)**0.5'
     latex: S_8
-  Y_p:
-    latex: Y_P^\mathrm{BBN}
-    derived: true
   omegamh3:
-    derived: 'lambda omegam, H0: omegam*(H0/100)**3'
+    derived: 'lambda Omega_m, H0: Omega_m*(H0/100)**3'
     latex: \Omega_\mathrm{m} h^3
-  rdh:
-    derived: 'lambda rdrag, H0: rdrag*(H0/100)'
+  rs_d_h:
     latex: r_\mathrm{drag} h
-  DHBBN:
-    derived: 'lambda DH: 10**5*DH'
-    latex: 10^5 \mathrm{D}/\mathrm{H}
-  kd:
-    latex: k_D
     derived: true
-  thetad:
-    latex: 100\theta_D
-    derived: true
-  thetaeq:
-    latex: 100\theta_\mathrm{eq}
-    derived: true
-  thetarseq:
-    latex: 100\theta_{\mathrm{s,eq}
-    derived: true
+  Omega_Lambda:
+    latex: \Omega_\Lambda
 sampler:
   mcmc:
     covmat: auto
